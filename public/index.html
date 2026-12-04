@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="OfferLens 职镜：输入岗位 JD 与简历，获得匹配度分析、修改建议与模拟面试。" />
+  <title>OfferLens 职镜 · 求职匹配分析与模拟面试</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%232c5f52'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23fffdf9'/%3E%3Ccircle cx='42' cy='22' r='4' fill='%23fffdf9'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+          <circle cx="32" cy="32" r="27" fill="#2c5f52"/>
+          <circle cx="32" cy="32" r="11" fill="#f7f3ea"/>
+          <circle cx="43" cy="21" r="4" fill="#f7f3ea"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>OfferLens <span>职镜</span></h1>
+        <p>用面试官的视角，看清简历与岗位的差距</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="modeBadge" class="badge badge-offline" title="未配置 API Key，使用内置规则引擎">离线引擎</span>
+      <button class="btn btn-ghost" id="sampleBtn" type="button">填入示例</button>
+      <button class="btn btn-ghost" id="settingsBtn" type="button">模型设置</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="input-panel card">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">STEP 1</span>
+          <h2>输入材料</h2>
+        </div>
+        <span class="hint">JD 与简历越完整，判断越准</span>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="jdInput">岗位 JD</label>
+          <span class="counter" id="jdCount">0 字</span>
+        </div>
+        <textarea id="jdInput" rows="8" spellcheck="false" placeholder="粘贴目标岗位的职位描述，包含职责与任职要求……"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="resumeInput">你的简历</label>
+          <span class="counter" id="resumeCount">0 字</span>
+        </div>
+        <textarea id="resumeInput" rows="13" spellcheck="false" placeholder="粘贴简历全文：教育背景、实习经历、项目经历、专业技能……"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="roleInput">目标岗位</label>
+          <input id="roleInput" type="text" autocomplete="off" placeholder="如：AI 产品实习生" />
+        </div>
+        <div class="field" id="stageField" hidden>
+          <label for="stageSelect">面试轮次</label>
+          <select id="stageSelect">
+            <option value="一面">一面</option>
+            <option value="二面">二面</option>
+            <option value="HR面">HR 面</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="privacy">
+        <span aria-hidden="true">◇</span>
+        简历只发送给你自己配置的模型服务；未配置 Key 时，全程在本机离线计算。
+      </p>
+
+      <button class="btn btn-primary btn-block" id="primaryBtn" type="button">开始匹配分析</button>
+      <button class="btn btn-link" id="clearBtn" type="button">清空输入</button>
+    </aside>
+
+    <section class="workspace">
+      <nav class="tabs" role="tablist" aria-label="功能切换">
+        <button class="tab is-active" data-tab="analyze" role="tab" aria-selected="true" type="button">JD 匹配分析</button>
+        <button class="tab" data-tab="interview" role="tab" aria-selected="false" type="button">模拟面试</button>
+        <span class="tab-spacer"></span>
+        <span class="api-status" id="apiStatus">规则引擎就绪</span>
+      </nav>
+
+      <div id="analyzePane" class="pane">
+        <div class="empty-hero" id="analyzeEmpty">
+          <span class="eyebrow">MATCH ANALYSIS</span>
+          <h2>先看清差距，再改简历。</h2>
+          <p class="lede">粘贴岗位 JD 和简历，OfferLens 会用招聘官的视角拆解五维匹配度，指出缺失关键词、可以重写的句子，以及面试官最可能追问的风险点。</p>
+          <div class="empty-steps">
+            <div><span>01</span><strong>读 JD</strong><p>拆出岗位真正考察的能力</p></div>
+            <div><span>02</span><strong>对证据</strong><p>逐条比对简历中的支撑材料</p></div>
+            <div><span>03</span><strong>给动作</strong><p>输出可执行的修改与准备清单</p></div>
+          </div>
+          <p class="empty-note">没有 API Key 也能用：内置离线规则引擎会给出完整分析。</p>
+        </div>
+        <div id="analyzeResult" class="result" hidden></div>
+      </div>
+
+      <div id="interviewPane" class="pane" hidden>
+        <div class="empty-hero" id="interviewEmpty">
+          <span class="eyebrow">MOCK INTERVIEW</span>
+          <h2>把下一次面试，先在这里面一遍。</h2>
+          <p class="lede">基于你的 JD 与简历出题，逐题点评并按 STAR 拆解；回答有漏洞时，面试官会继续追问。</p>
+          <div class="setup-grid">
+            <div class="field">
+              <label for="difficultySelect">难度</label>
+              <select id="difficultySelect">
+                <option value="基础">基础</option>
+                <option value="进阶" selected>进阶</option>
+                <option value="高压">高压</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="countSelect">题目数量</label>
+              <select id="countSelect">
+                <option value="4">4 题</option>
+                <option value="6" selected>6 题</option>
+                <option value="8">8 题</option>
+              </select>
+            </div>
+          </div>
+          <div class="empty-steps">
+            <div><span>01</span><strong>出题</strong><p>从简历和 JD 中找切入点</p></div>
+            <div><span>02</span><strong>作答</strong><p>像真实面试一样回答</p></div>
+            <div><span>03</span><strong>复盘</strong><p>拿一份可执行的训练报告</p></div>
+          </div>
+          <button class="btn btn-primary" id="startInterviewBtn" type="button">开始模拟面试</button>
+        </div>
+
+        <div id="interviewSession" class="interview" hidden>
+          <div class="interview-top">
+            <div class="progress">
+              <div class="progress-track"><span id="progressFill"></span></div>
+              <span id="progressText">题目 1 / 6</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="endInterviewBtn" type="button">提前结束并生成报告</button>
+          </div>
+
+          <div class="question-strip" id="questionStrip" aria-label="题目进度"></div>
+
+          <div class="chat" id="chatLog"></div>
+
+          <div class="composer" id="composer">
+            <div class="composer-banner" id="followupBanner" hidden>
+              <span>正在回答面试官的追问</span>
+              <button class="btn btn-link btn-sm" id="skipFollowupBtn" type="button">跳过追问</button>
+            </div>
+            <textarea id="answerInput" rows="3" spellcheck="false" placeholder="输入你的回答……建议用 STAR 结构，尽量给出具体动作和结果"></textarea>
+            <div class="composer-actions">
+              <span class="composer-hint" id="composerHint">Ctrl + Enter 提交</span>
+              <button class="btn btn-primary" id="submitAnswerBtn" type="button">提交回答</button>
+            </div>
+          </div>
+
+          <div class="report-actions" id="reportActions" hidden>
+            <p>所有题目已完成。生成报告，看看这场面试暴露了哪些问题。</p>
+            <button class="btn btn-primary" id="reportBtn" type="button">生成面试报告</button>
+          </div>
+        </div>
+
+        <div id="interviewReport" class="result" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-mask" id="settingsModal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">CONFIG</span>
+          <h2 id="settingsTitle">模型设置</h2>
+        </div>
+        <button class="icon-btn" id="closeSettings" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-desc">支持任意 OpenAI 兼容接口：DeepSeek、通义、Kimi、Claude 兼容网关等。Key 只保存在本机浏览器，不会上传到任何第三方。</p>
+      <div class="field">
+        <label for="baseUrlInput">Base URL</label>
+        <input id="baseUrlInput" type="text" autocomplete="off" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field">
+        <label for="modelInput">模型名</label>
+        <input id="modelInput" type="text" autocomplete="off" placeholder="deepseek-chat" />
+      </div>
+      <div class="field">
+        <label for="apiKeyInput">API Key</label>
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="sk-..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="testBtn" type="button">测试连接</button>
+        <span class="test-result" id="testResult"></span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="clearKeyBtn" type="button">清除 Key</button>
+        <button class="btn btn-primary" id="saveSettingsBtn" type="button">保存</button>
+      </div>
+      <p class="modal-foot">留空 API Key 即使用离线规则引擎；配置后所有请求经本机后端转发，不经过第三方。</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

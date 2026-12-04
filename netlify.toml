@@ -1,0 +1,10 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# 公开演示版只跑离线规则引擎：不注入任何模型 Key。
+[build.environment]
+  NODE_VERSION = "20"

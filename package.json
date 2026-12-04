@@ -1,0 +1,17 @@
+{
+  "name": "offer-lens",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OfferLens 职镜 —— JD 匹配分析与模拟面试助手（零依赖）",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node scripts/smoke.mjs",
+    "score:samples": "node scripts/score-samples.mjs",
+    "deploy": "npx --yes netlify-cli@latest deploy --prod --no-build --dir=public --functions=netlify/functions"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
